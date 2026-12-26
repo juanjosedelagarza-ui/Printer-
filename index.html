@@ -3,126 +3,269 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sticker Bluetooth PD01</title>
+  <title>Stickers PD01</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 420px; margin: 16px auto; padding: 0 14px; background: #f5f5f7; color: #111; }
-    button, input[type="file"], select { width: 100%; padding: 12px; margin: 6px 0; font-size: 15px; border-radius: 10px; border: 1px solid #ddd; box-sizing: border-box; }
-    button { background: #111; color: #fff; font-weight: 600; border: none; cursor: pointer; }
-    button.secondary { background: #e5e5ea; color: #111; }
-    button:disabled { background: #999; color: #fff; }
-    .card { background: #fff; padding: 14px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 12px; }
-    .row { display: flex; gap: 8px; }
-    .row button { flex: 1; }
-    canvas { width: 100%; background: #fff; border: 1px dashed #ccc; border-radius: 8px; display: block; margin: 10px 0; }
-    label { font-size: 13px; display: block; margin-top: 9px; }
-    label.check { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-    label.check input { width: auto; margin: 0; transform: scale(1.2); }
-    input[type="range"] { width: 100%; margin: 4px 0; }
-    #log { font-family: monospace; font-size: 12px; background: #1e1e1e; color: #a6e22e; padding: 10px; border-radius: 8px; white-space: pre-wrap; min-height: 44px; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 400px;
+      margin: 0 auto;
+      padding: 16px 14px 28px;
+      background: #f4f4f6;
+      color: #111;
+    }
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    h1 {
+      font-size: 20px;
+      margin: 0;
+      text-align: center;
+      font-weight: 700;
+    }
+    .status {
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #f0f2f5;
+      color: #333;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .status.ok { background: #e8f8ee; color: #166534; }
+    .status.err { background: #feeceb; color: #991b1b; }
+    button, .file-btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      display: block;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:active, .file-btn:active { transform: scale(0.99); }
+    button:disabled { background: #c7c7cc !important; color: #fff; cursor: default; }
+    .btn-connect { background: #111; color: #fff; }
+    .btn-connect.connected { background: #1f7a44; color: #fff; }
+    .file-btn { background: #eef2ff; color: #1e3a8a; border: 2px dashed #93c5fd; }
+    #fileInput { display: none; }
+    .preview-box {
+      background: #fafafa;
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+    }
+    canvas {
+      width: 100%;
+      max-height: 360px;
+      object-fit: contain;
+      display: block;
+      background: #fff;
+      border-radius: 8px;
+      margin: 0 auto;
+    }
+    .badge {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #f3f4f6;
+      color: #4b5563;
+    }
+    .copies-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #f7f7f9;
+      padding: 8px 12px;
+      border-radius: 14px;
+    }
+    .copies-label { font-size: 15px; font-weight: 600; color: #222; }
+    .stepper { display: flex; align-items: center; gap: 10px; }
+    .stepper button {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      font-size: 22px;
+      border-radius: 12px;
+      background: #fff;
+      color: #111;
+      border: 1px solid #d1d5db;
+    }
+    #copiesVal {
+      min-width: 24px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .btn-print {
+      background: #2563eb;
+      color: #fff;
+      font-size: 18px;
+      padding: 17px;
+    }
+    .btn-feed {
+      background: #e5e7eb;
+      color: #111;
+      font-size: 14px;
+      padding: 11px;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
 
   <div class="card">
-    <button id="btnConnect">1. Conectar Impresora</button>
+    <h1>Impresora de Stickers</h1>
+    <div id="status" class="status">Enciende tu impresora y conéctala</div>
+
+    <button id="btnConnect" class="btn-connect">1. Conectar Impresora</button>
+
+    <label for="fileInput" class="file-btn">Elegir dibujo o foto</label>
     <input type="file" id="fileInput" accept="image/*">
 
-    <label class="check">
-      <input type="checkbox" id="autoCrop" checked>
-      Recortar bordes blancos (4 lados)
-    </label>
-
-    <label>Energía térmica (oscuridad): <span id="energyVal">95%</span>
-      <input type="range" id="energy" min="40" max="100" step="5" value="95">
-    </label>
-
-    <label>Grosor del trazo (más negro en líneas finas):
-      <select id="thicken">
-        <option value="0">Original</option>
-        <option value="1" selected>Ligero (+1 px)</option>
-        <option value="2">Fuerte (+2 px)</option>
-      </select>
-    </label>
-
-    <label>Contraste (umbral B/N): <span id="threshVal">190</span>
-      <input type="range" id="threshold" min="80" max="240" value="190">
-    </label>
-
-    <label>Modo de impresión:
-      <select id="mode">
-        <option value="1" selected>Líneas / texto (más oscuro)</option>
-        <option value="0">Imagen / foto</option>
-      </select>
-    </label>
-
-    <label>Nivel interno de calidad (0xA4):
-      <select id="quality">
-        <option value="51" selected>Estándar (0x33 - probada)</option>
-        <option value="53">Nivel 5 (0x35 - probar)</option>
-        <option value="49">Nivel 1 (0x31 - probar)</option>
-      </select>
-    </label>
-
-    <label>Espacio extra al terminar: <span id="feedVal">0 (pegados)</span>
-      <input type="range" id="feed" min="0" max="120" step="10" value="0">
-    </label>
-
-    <label>Pausa entre líneas (recuperación): <span id="delayVal">25 ms</span>
-      <input type="range" id="delay" min="15" max="50" step="5" value="25">
-    </label>
-
-    <canvas id="canvas" width="384" height="160"></canvas>
-
-    <div class="row">
-      <button id="btnPrint" disabled>2. Imprimir Sticker</button>
-      <button id="btnFeed" class="secondary" disabled>Avanzar papel</button>
+    <div class="preview-box">
+      <canvas id="canvas" width="384" height="140"></canvas>
+      <div id="modeBadge" class="badge">Auto: Prueba lista</div>
     </div>
-  </div>
 
-  <div id="log">Listo. Enciende la impresora y el Bluetooth.</div>
+    <div class="copies-row">
+      <span class="copies-label">Copias</span>
+      <div class="stepper">
+        <button id="btnMinus" type="button">−</button>
+        <span id="copiesVal">1</span>
+        <button id="btnPlus" type="button">+</button>
+      </div>
+    </div>
+
+    <button id="btnPrint" class="btn-print" disabled>Imprimir sticker</button>
+    <button id="btnFeed" class="btn-feed" disabled>Sacar papel para cortar</button>
+  </div>
 
 <script>
   const SERVICE_UUID = '0000ae30-0000-1000-8000-00805f9b34fb';
-  const CHAR_UUID    = '0000ae01-0000-1000-8000-00805f9b34fb';
+  const WRITE_UUID   = '0000ae01-0000-1000-8000-00805f9b34fb';
+  const NOTIFY_UUID  = '0000ae02-0000-1000-8000-00805f9b34fb';
   const WIDTH = 384;
+  const MAX_HEIGHT = 1000;
+  const QUALITY_BYTE = 0x33;
 
   const START_LATTICE  = new Uint8Array([0xaa, 0x55, 0x17, 0x38, 0x44, 0x5f, 0x5f, 0x5f, 0x44, 0x38, 0x2c]);
   const FINISH_LATTICE = new Uint8Array([0xaa, 0x55, 0x17, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x17]);
 
+  let btDevice = null;
   let writeChar = null;
-  let sourceImage = null;
+  let printerPaused = false;
+  let isPrinting = false;
+  let copies = 1;
+  let jobConfig = { mode: 0x01, energyPct: 95 };
 
   const canvas = document.getElementById('canvas');
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  const logEl = document.getElementById('log');
-  const energyInput = document.getElementById('energy');
-  const thickenSelect = document.getElementById('thicken');
-  const threshInput = document.getElementById('threshold');
-  const autoCropCheck = document.getElementById('autoCrop');
-  const modeSelect = document.getElementById('mode');
-  const qualitySelect = document.getElementById('quality');
-  const feedInput = document.getElementById('feed');
-  const delayInput = document.getElementById('delay');
+  const statusEl = document.getElementById('status');
+  const badgeEl = document.getElementById('modeBadge');
+  const btnConnect = document.getElementById('btnConnect');
+  const btnPrint = document.getElementById('btnPrint');
+  const btnFeed = document.getElementById('btnFeed');
+  const btnMinus = document.getElementById('btnMinus');
+  const btnPlus = document.getElementById('btnPlus');
+  const copiesVal = document.getElementById('copiesVal');
 
-  function log(msg) {
-    logEl.textContent = msg;
+  function setStatus(msg, type = '') {
+    statusEl.textContent = msg;
+    statusEl.className = 'status' + (type ? ' ' + type : '');
   }
 
+  function updateCopiesUI() {
+    copiesVal.textContent = String(copies);
+    btnPrint.textContent = copies === 1 ? 'Imprimir sticker' : 'Imprimir ' + copies + ' stickers';
+  }
+
+  function setControlsEnabled(connected) {
+    btnPrint.disabled = !connected || isPrinting;
+    btnFeed.disabled = !connected || isPrinting;
+    btnMinus.disabled = isPrinting;
+    btnPlus.disabled = isPrinting;
+    if (connected) {
+      btnConnect.textContent = 'Impresora conectada';
+      btnConnect.classList.add('connected');
+    } else {
+      btnConnect.textContent = '1. Conectar Impresora';
+      btnConnect.classList.remove('connected');
+    }
+  }
+
+  btnMinus.addEventListener('click', () => {
+    if (copies > 1) { copies--; updateCopiesUI(); }
+  });
+  btnPlus.addEventListener('click', () => {
+    if (copies < 10) { copies++; updateCopiesUI(); }
+  });
+
+  // Muestra inicial con borde punteado (evita barras sólidas anchas)
   function drawSample() {
+    canvas.width = WIDTH;
     canvas.height = 140;
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, WIDTH, 140);
+    ctx.save();
     ctx.strokeStyle = '#000';
-    ctx.lineWidth = 8;
-    ctx.strokeRect(8, 8, WIDTH - 16, 124);
+    ctx.lineWidth = 5;
+    ctx.setLineDash([12, 8]);
+    ctx.strokeRect(14, 14, WIDTH - 28, 112);
+    ctx.restore();
     ctx.fillStyle = '#000';
-    ctx.font = 'bold 38px sans-serif';
+    ctx.font = 'bold 36px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('PRUEBA OK ★', WIDTH / 2, 83);
+    jobConfig = { mode: 0x01, energyPct: 95 };
+    badgeEl.textContent = 'Auto: Prueba lista';
   }
   drawSample();
+  updateCopiesUI();
 
-  function getCropBox(img, thresh) {
+  // Umbral automático de Otsu sobre un histograma de 256 tonos
+  function computeOtsu(hist, total) {
+    let sum = 0;
+    for (let t = 0; t < 256; t++) sum += t * hist[t];
+    let sumB = 0, wB = 0, maxVar = -1, threshold = 128;
+    for (let t = 0; t < 256; t++) {
+      wB += hist[t];
+      if (wB === 0) continue;
+      const wF = total - wB;
+      if (wF === 0) break;
+      sumB += t * hist[t];
+      const mB = sumB / wB;
+      const mF = (sum - sumB) / wF;
+      const between = wB * wF * (mB - mF) * (mB - mF);
+      if (between > maxVar) {
+        maxVar = between;
+        threshold = t;
+      }
+    }
+    return threshold;
+  }
+
+  function processImageAutomatically(img) {
+    // 1. Copia ligera para análisis rápido en celular
     const maxDim = 768;
     const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
     const tw = Math.max(1, Math.round(img.width * scale));
@@ -135,122 +278,215 @@
     tctx.fillRect(0, 0, tw, th);
     tctx.drawImage(img, 0, 0, tw, th);
     const d = tctx.getImageData(0, 0, tw, th).data;
+    const total = tw * th;
 
-    let minX = tw, minY = th, maxX = -1, maxY = -1;
+    const rawLum = new Uint8Array(total);
+    const rawSat = new Uint8Array(total);
+    const rawHist = new Uint32Array(256);
+    let highSatCount = 0;
+    let borderTotal = 0;
+    let borderWhite = 0;
+
     for (let y = 0; y < th; y++) {
       for (let x = 0; x < tw; x++) {
-        const i = (y * tw + x) * 4;
-        const alpha = d[i + 3];
-        const gray = alpha < 128 ? 255 : (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
-        if (gray < thresh) {
-          if (x < minX) minX = x;
-          if (x > maxX) maxX = x;
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
+        const p = y * tw + x;
+        const i = p * 4;
+        const a = d[i + 3];
+        const r = a < 128 ? 255 : d[i];
+        const g = a < 128 ? 255 : d[i + 1];
+        const b = a < 128 ? 255 : d[i + 2];
+        const lum = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+        const sat = Math.max(r, g, b) - Math.min(r, g, b);
+        rawLum[p] = lum;
+        rawSat[p] = sat;
+        rawHist[lum]++;
+        if (sat > 45) highSatCount++;
+        if (x < 2 || x >= tw - 2 || y < 2 || y >= th - 2) {
+          borderTotal++;
+          if (lum > 228 && sat < 25) borderWhite++;
         }
       }
     }
-    if (maxX < minX || maxY < minY) {
-      return { sx: 0, sy: 0, sw: img.width, sh: img.height };
+
+    // Nivel de fondo (percentil 92) para detectar hojas ligeramente grises
+    let acc = 0, paperLevel = 255;
+    const target92 = total * 0.92;
+    for (let v = 0; v < 256; v++) {
+      acc += rawHist[v];
+      if (acc >= target92) { paperLevel = v; break; }
     }
-    const pad = 6;
-    const sx = Math.max(0, Math.floor((minX - pad) / scale));
-    const sy = Math.max(0, Math.floor((minY - pad) / scale));
-    const ex = Math.min(img.width, Math.ceil((maxX + pad + 1) / scale));
-    const ey = Math.min(img.height, Math.ceil((maxY + pad + 1) / scale));
-    return { sx, sy, sw: Math.max(1, ex - sx), sh: Math.max(1, ey - sy) };
-  }
 
-  function renderImage() {
-    if (!sourceImage) return;
-    const thresh = parseInt(threshInput.value, 10);
-    const thicken = parseInt(thickenSelect.value, 10);
-    const box = autoCropCheck.checked
-      ? getCropBox(sourceImage, thresh)
-      : { sx: 0, sy: 0, sw: sourceImage.width, sh: sourceImage.height };
+    const highSatRatio = highSatCount / total;
+    const borderLightRatio = borderTotal > 0 ? borderWhite / borderTotal : 0;
+    const gain = (paperLevel >= 175 && paperLevel < 248 && highSatRatio < 0.12)
+      ? (255 / paperLevel)
+      : 1;
 
-    const h = Math.max(1, Math.round(box.sh * (WIDTH / box.sw)));
-    canvas.height = h;
+    let normLight = 0, normMid = 0;
+    for (let p = 0; p < total; p++) {
+      const nl = Math.min(255, Math.round(rawLum[p] * gain));
+      if (nl > 220) normLight++;
+      else if (nl >= 70 && nl <= 200) normMid++;
+    }
+    const normLightRatio = normLight / total;
+    const normMidRatio = normMid / total;
+
+    const isLineArt =
+      (highSatRatio < 0.08 && normMidRatio < 0.28) ||
+      (normLightRatio > 0.68 && normMidRatio < 0.18 && highSatRatio < 0.22);
+
+    // 2. Recorte automático de bordes blancos
+    let box = { sx: 0, sy: 0, sw: img.width, sh: img.height };
+    const shouldCrop = isLineArt || borderLightRatio > 0.90;
+    if (shouldCrop) {
+      let minX = tw, minY = th, maxX = -1, maxY = -1;
+      for (let y = 0; y < th; y++) {
+        for (let x = 0; x < tw; x++) {
+          const p = y * tw + x;
+          const isContent = isLineArt
+            ? Math.min(255, rawLum[p] * gain) < 205
+            : (rawLum[p] < 228 || rawSat[p] >= 25);
+          if (isContent) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX >= minX && maxY >= minY) {
+        const sx = Math.max(0, Math.floor(minX / scale));
+        const sy = Math.max(0, Math.floor(minY / scale));
+        const ex = Math.min(img.width, Math.ceil((maxX + 1) / scale));
+        const ey = Math.min(img.height, Math.ceil((maxY + 1) / scale));
+        box = { sx, sy, sw: Math.max(1, ex - sx), sh: Math.max(1, ey - sy) };
+      }
+    }
+
+    // 3. Escalar al ancho de la PD01 (384 px) con margen limpio si se recortó
+    const pad = isLineArt ? 6 : 0;
+    const availW = WIDTH - pad * 2;
+    let drawW = availW;
+    let drawH = Math.max(1, Math.round(box.sh * (availW / box.sw)));
+    if (drawH > MAX_HEIGHT - pad * 2) {
+      drawH = MAX_HEIGHT - pad * 2;
+      drawW = Math.max(1, Math.round(box.sw * (drawH / box.sh)));
+    }
+    const finalH = drawH + pad * 2;
+    const drawX = Math.round((WIDTH - drawW) / 2);
+
+    canvas.width = WIDTH;
+    canvas.height = finalH;
     ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, WIDTH, h);
-    ctx.drawImage(sourceImage, box.sx, box.sy, box.sw, box.sh, 0, 0, WIDTH, h);
+    ctx.fillRect(0, 0, WIDTH, finalH);
+    ctx.drawImage(img, box.sx, box.sy, box.sw, box.sh, drawX, pad, drawW, drawH);
 
-    const imgData = ctx.getImageData(0, 0, WIDTH, h);
+    const imgData = ctx.getImageData(0, 0, WIDTH, finalH);
     const data = imgData.data;
+    const nPix = WIDTH * finalH;
 
-    const mask = new Uint8Array(WIDTH * h);
-    for (let y = 0; y < h; y++) {
-      const row = y * WIDTH;
-      for (let x = 0; x < WIDTH; x++) {
-        const i = (row + x) * 4;
-        const alpha = data[i + 3];
-        const gray = alpha < 128 ? 255 : (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
-        mask[row + x] = gray < thresh ? 1 : 0;
+    if (isLineArt) {
+      // Modo dibujo / logo: umbral automático + engrosado ligero en trazos finos
+      const lumArr = new Uint8Array(nPix);
+      const hist = new Uint32Array(256);
+      for (let p = 0; p < nPix; p++) {
+        const i = p * 4;
+        const a = data[i + 3];
+        const raw = a < 128 ? 255 : (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+        const v = Math.min(255, Math.round(raw * gain));
+        lumArr[p] = v;
+        hist[v]++;
       }
-    }
 
-    const outMask = new Uint8Array(WIDTH * h);
-    if (thicken === 0) {
-      outMask.set(mask);
-    } else if (thicken === 1) {
-      for (let y = 0; y < h; y++) {
+      const otsu = computeOtsu(hist, nPix);
+      let inkSum = 0, inkCount = 0;
+      for (let v = 0; v < otsu; v++) {
+        inkSum += v * hist[v];
+        inkCount += hist[v];
+      }
+      const inkMean = inkCount > 0 ? inkSum / inkCount : 0;
+      const thresh = inkMean < 55
+        ? Math.max(95, Math.min(130, otsu))
+        : Math.max(145, Math.min(205, otsu + 15));
+
+      const mask = new Uint8Array(nPix);
+      let darkCount = 0;
+      for (let p = 0; p < nPix; p++) {
+        if (lumArr[p] < thresh) { mask[p] = 1; darkCount++; }
+      }
+
+      const inkRatio = darkCount / nPix;
+      const useThicken = inkRatio < 0.25;
+      for (let y = 0; y < finalH; y++) {
         const row = y * WIDTH;
         for (let x = 0; x < WIDTH; x++) {
-          if (mask[row + x] || (x > 0 && mask[row + x - 1]) || (y > 0 && mask[row - WIDTH + x])) {
-            outMask[row + x] = 1;
-          }
+          const p = row + x;
+          const isBlack = useThicken
+            ? (mask[p] || (x > 0 && mask[p - 1]) || (y > 0 && mask[p - WIDTH]))
+            : mask[p];
+          const bw = isBlack ? 0 : 255;
+          const i = p * 4;
+          data[i] = data[i + 1] = data[i + 2] = bw;
+          data[i + 3] = 255;
         }
       }
+      jobConfig = { mode: 0x01, energyPct: 95 };
+      badgeEl.textContent = 'Auto: Dibujo / logo';
     } else {
-      for (let y = 0; y < h; y++) {
-        const row = y * WIDTH;
+      // Modo foto / color: entramado Atkinson para conservar claros
+      const buf = new Float32Array(nPix);
+      for (let p = 0; p < nPix; p++) {
+        const i = p * 4;
+        const a = data[i + 3];
+        const lum = a < 128 ? 255 : (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+        buf[p] = lum >= 252 ? 255 : Math.pow(lum / 255, 0.85) * 255;
+      }
+      for (let y = 0; y < finalH; y++) {
         for (let x = 0; x < WIDTH; x++) {
-          if (
-            mask[row + x] ||
-            (x > 0 && mask[row + x - 1]) ||
-            (x < WIDTH - 1 && mask[row + x + 1]) ||
-            (y > 0 && mask[row - WIDTH + x]) ||
-            (y < h - 1 && mask[row + WIDTH + x])
-          ) {
-            outMask[row + x] = 1;
+          const p = y * WIDTH + x;
+          const oldVal = buf[p];
+          const newVal = oldVal < 128 ? 0 : 255;
+          buf[p] = newVal;
+          const err = (oldVal - newVal) / 8;
+          if (x + 1 < WIDTH) buf[p + 1] += err;
+          if (x + 2 < WIDTH) buf[p + 2] += err;
+          if (y + 1 < finalH) {
+            if (x - 1 >= 0) buf[p + WIDTH - 1] += err;
+            buf[p + WIDTH] += err;
+            if (x + 1 < WIDTH) buf[p + WIDTH + 1] += err;
           }
+          if (y + 2 < finalH) buf[p + WIDTH * 2] += err;
         }
       }
+      for (let p = 0; p < nPix; p++) {
+        const bw = buf[p] < 128 ? 0 : 255;
+        const i = p * 4;
+        data[i] = data[i + 1] = data[i + 2] = bw;
+        data[i + 3] = 255;
+      }
+      jobConfig = { mode: 0x00, energyPct: 80 };
+      badgeEl.textContent = 'Auto: Foto / color';
     }
 
-    for (let p = 0; p < WIDTH * h; p++) {
-      const bw = outMask[p] ? 0 : 255;
-      const i = p * 4;
-      data[i] = data[i + 1] = data[i + 2] = bw;
-      data[i + 3] = 255;
-    }
     ctx.putImageData(imgData, 0, 0);
   }
 
   document.getElementById('fileInput').addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
+    const url = URL.createObjectURL(file);
     const img = new Image();
-    img.onload = () => { sourceImage = img; renderImage(); };
-    img.src = URL.createObjectURL(file);
-  });
-
-  threshInput.addEventListener('input', () => {
-    document.getElementById('threshVal').textContent = threshInput.value;
-    renderImage();
-  });
-  thickenSelect.addEventListener('change', renderImage);
-  autoCropCheck.addEventListener('change', renderImage);
-
-  energyInput.addEventListener('input', () => {
-    document.getElementById('energyVal').textContent = energyInput.value + '%';
-  });
-  feedInput.addEventListener('input', () => {
-    const v = parseInt(feedInput.value, 10);
-    document.getElementById('feedVal').textContent = v === 0 ? '0 (pegados)' : v + ' pasos';
-  });
-  delayInput.addEventListener('input', () => {
-    document.getElementById('delayVal').textContent = delayInput.value + ' ms';
+    img.onload = () => {
+      processImageAutomatically(img);
+      URL.revokeObjectURL(url);
+      setStatus('Imagen lista para imprimir', writeChar ? 'ok' : '');
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      setStatus('No se pudo abrir esa imagen', 'err');
+    };
+    img.src = url;
+    e.target.value = '';
   });
 
   function crc8(bytes) {
@@ -281,11 +517,19 @@
 
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
+  async function waitIfPaused() {
+    let waited = 0;
+    while (printerPaused && waited < 2000) {
+      await sleep(50);
+      waited += 50;
+    }
+    if (waited >= 2000) printerPaused = false;
+  }
+
   async function writeChunk(bytes) {
     const send = (slice) => writeChar.writeValueWithoutResponse
       ? writeChar.writeValueWithoutResponse(slice)
       : writeChar.writeValue(slice);
-
     try {
       await send(bytes);
     } catch (e) {
@@ -296,96 +540,154 @@
     }
   }
 
-  document.getElementById('btnConnect').addEventListener('click', async () => {
+  function onNotify(e) {
+    const v = e.target.value;
+    const data = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
+    if (data.length >= 7 && data[0] === 0x51 && data[1] === 0x78 && data[2] === 0xae) {
+      if (data[6] === 0x10) printerPaused = true;
+      else if (data[6] === 0x00) printerPaused = false;
+    }
+  }
+
+  function onDisconnected() {
+    writeChar = null;
+    printerPaused = false;
+    setControlsEnabled(false);
+    setStatus('Impresora desconectada', 'err');
+  }
+
+  btnConnect.addEventListener('click', async () => {
     if (!navigator.bluetooth) {
-      log('Error: Chrome bloqueó el Bluetooth. Abre la página por HTTPS.');
+      setStatus('Abre esta página en Chrome con HTTPS', 'err');
       return;
     }
     try {
-      log('Buscando impresora...');
+      setStatus('Buscando impresora...');
       const device = await navigator.bluetooth.requestDevice({
         acceptAllDevices: true,
         optionalServices: [SERVICE_UUID, '0000af30-0000-1000-8000-00805f9b34fb']
       });
-      log('Conectando a ' + (device.name || 'Impresora') + '...');
+      if (btDevice && btDevice !== device) {
+        btDevice.removeEventListener('gattserverdisconnected', onDisconnected);
+      }
+      btDevice = device;
+      btDevice.removeEventListener('gattserverdisconnected', onDisconnected);
+      btDevice.addEventListener('gattserverdisconnected', onDisconnected);
+
+      setStatus('Conectando a ' + (device.name || 'PD01') + '...');
       const server = await device.gatt.connect();
       const service = await server.getPrimaryService(SERVICE_UUID);
-      writeChar = await service.getCharacteristic(CHAR_UUID);
-      document.getElementById('btnPrint').disabled = false;
-      document.getElementById('btnFeed').disabled = false;
-      log('Conectado a: ' + (device.name || device.id));
+      writeChar = await service.getCharacteristic(WRITE_UUID);
+
+      try {
+        const notifyChar = await service.getCharacteristic(NOTIFY_UUID);
+        await notifyChar.startNotifications();
+        notifyChar.addEventListener('characteristicvaluechanged', onNotify);
+      } catch (ne) { /* opcional */ }
+
+      try {
+        await writeChunk(buildPacket(0xa3, new Uint8Array([0x00])));
+      } catch (se) { /* opcional */ }
+
+      setControlsEnabled(true);
+      setStatus('Conectada a ' + (device.name || 'PD01'), 'ok');
     } catch (err) {
-      log('Error al conectar: ' + err.message);
+      setStatus('No se pudo conectar: ' + err.message, 'err');
     }
   });
 
-  document.getElementById('btnPrint').addEventListener('click', async () => {
-    if (!writeChar) return;
-    const btn = document.getElementById('btnPrint');
-    btn.disabled = true;
+  btnPrint.addEventListener('click', async () => {
+    if (!writeChar || isPrinting) return;
+    if (btDevice && btDevice.gatt && !btDevice.gatt.connected) {
+      onDisconnected();
+      return;
+    }
+
+    isPrinting = true;
+    printerPaused = false;
+    setControlsEnabled(true);
 
     try {
-      log('Preparando impresión...');
       const h = canvas.height;
       const imgData = ctx.getImageData(0, 0, WIDTH, h).data;
-      const energyPct = parseInt(energyInput.value, 10);
-      const energyByte = Math.round((energyPct / 100) * 255);
-      const modeByte = parseInt(modeSelect.value, 10);
-      const qualityByte = parseInt(qualitySelect.value, 10);
-      const feedSteps = parseInt(feedInput.value, 10);
-      const delayMs = parseInt(delayInput.value, 10);
+      const energyByte = Math.round((jobConfig.energyPct / 100) * 255);
 
-      const packets = [
-        buildPacket(0xa4, new Uint8Array([qualityByte])),
-        buildPacket(0xaf, new Uint8Array([energyByte, energyByte])),
-        buildPacket(0xbe, new Uint8Array([modeByte])),
-        buildPacket(0xa6, START_LATTICE)
-      ];
-
+      const rowPackets = [];
       for (let y = 0; y < h; y++) {
         const row = new Uint8Array(48);
+        let dots = 0;
         for (let x = 0; x < WIDTH; x++) {
           const idx = (y * WIDTH + x) * 4;
           if (imgData[idx] < 128) {
             row[x >> 3] |= (1 << (x & 7));
+            dots++;
           }
         }
-        packets.push(buildPacket(0xa2, row));
+        rowPackets.push({ pkt: buildPacket(0xa2, row), dots });
       }
 
-      if (feedSteps > 0) {
-        packets.push(buildPacket(0xa1, new Uint8Array([feedSteps, 0x00])));
-      }
-      packets.push(buildPacket(0xa6, FINISH_LATTICE));
+      for (let c = 0; c < copies; c++) {
+        const labelPrefix = copies > 1 ? 'Copia ' + (c + 1) + '/' + copies + ' · ' : '';
+        setStatus(labelPrefix + 'Iniciando...');
 
-      for (let i = 0; i < packets.length; i++) {
-        await writeChunk(packets[i]);
-        await sleep(delayMs);
-        if (i % 20 === 0) {
-          log('Imprimiendo ' + Math.round((i / packets.length) * 100) + '%...');
+        await writeChunk(buildPacket(0xa4, new Uint8Array([QUALITY_BYTE])));
+        await sleep(25);
+        await writeChunk(buildPacket(0xaf, new Uint8Array([energyByte, energyByte])));
+        await sleep(25);
+        await writeChunk(buildPacket(0xbe, new Uint8Array([jobConfig.mode])));
+        await sleep(25);
+        await writeChunk(buildPacket(0xa6, START_LATTICE));
+        await sleep(25);
+
+        for (let i = 0; i < rowPackets.length; i++) {
+          await waitIfPaused();
+          const { pkt, dots } = rowPackets[i];
+          await writeChunk(pkt);
+
+          let waitMs = 25;
+          if (dots === 0) {
+            waitMs = 12;
+          } else if (dots > 100) {
+            waitMs = 25 + Math.round(((dots - 100) / (WIDTH - 100)) * 45);
+          }
+          await sleep(waitMs);
+
+          if (i % 18 === 0) {
+            setStatus(labelPrefix + 'Imprimiendo ' + Math.round((i / rowPackets.length) * 100) + '%');
+          }
         }
+
+        const isLast = c === copies - 1;
+        // Separación corta entre copias; avance completo para cortar al final
+        const feedSteps = isLast ? 0x64 : 0x0c;
+        await writeChunk(buildPacket(0xa1, new Uint8Array([feedSteps, 0x00])));
+        await sleep(30);
+        await writeChunk(buildPacket(0xa6, FINISH_LATTICE));
+
+        if (!isLast) await sleep(300);
       }
 
-      log('¡Listo! Impresión enviada.');
+      setStatus('¡Listo para cortar!', 'ok');
     } catch (err) {
-      log('Error al imprimir: ' + err.message);
+      setStatus('Error al imprimir: ' + err.message, 'err');
     } finally {
-      btn.disabled = false;
+      isPrinting = false;
+      setControlsEnabled(!!writeChar);
     }
   });
 
-  document.getElementById('btnFeed').addEventListener('click', async () => {
-    if (!writeChar) return;
-    const btn = document.getElementById('btnFeed');
-    btn.disabled = true;
+  btnFeed.addEventListener('click', async () => {
+    if (!writeChar || isPrinting) return;
+    isPrinting = true;
+    setControlsEnabled(true);
     try {
-      log('Avanzando papel...');
       await writeChunk(buildPacket(0xa1, new Uint8Array([0x50, 0x00])));
-      log('Papel avanzado.');
+      setStatus('Papel avanzado', 'ok');
     } catch (err) {
-      log('Error al avanzar: ' + err.message);
+      setStatus('No se pudo avanzar el papel', 'err');
     } finally {
-      btn.disabled = false;
+      isPrinting = false;
+      setControlsEnabled(!!writeChar);
     }
   });
 </script>
