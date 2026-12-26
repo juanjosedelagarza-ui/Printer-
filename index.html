@@ -6,13 +6,14 @@
   <title>Prueba Sticker Bluetooth</title>
   <style>
     body { font-family: system-ui, sans-serif; max-width: 420px; margin: 20px auto; padding: 0 16px; background: #f5f5f7; color: #111; }
-    button, input[type="file"] { width: 100%; padding: 14px; margin: 8px 0; font-size: 16px; border-radius: 10px; border: none; cursor: pointer; }
-    button { background: #111; color: #fff; font-weight: 600; }
+    button, input[type="file"], select { width: 100%; padding: 12px; margin: 6px 0; font-size: 16px; border-radius: 10px; border: 1px solid #ddd; box-sizing: border-box; }
+    button { background: #111; color: #fff; font-weight: 600; border: none; cursor: pointer; }
     button:disabled { background: #999; }
     .card { background: #fff; padding: 16px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 14px; }
-    canvas { width: 100%; background: #fff; border: 1px dashed #ccc; border-radius: 8px; display: block; margin-top: 10px; }
+    canvas { width: 100%; background: #fff; border: 1px dashed #ccc; border-radius: 8px; display: block; margin: 10px 0; }
     label { font-size: 14px; display: block; margin-top: 10px; }
-    #log { font-family: monospace; font-size: 12px; background: #1e1e1e; color: #a6e22e; padding: 10px; border-radius: 8px; white-space: pre-wrap; min-height: 60px; }
+    input[type="range"] { width: 100%; }
+    #log { font-family: monospace; font-size: 12px; background: #1e1e1e; color: #a6e22e; padding: 10px; border-radius: 8px; white-space: pre-wrap; min-height: 50px; }
   </style>
 </head>
 <body>
@@ -20,10 +21,23 @@
   <div class="card">
     <button id="btnConnect">1. Conectar Impresora</button>
     <input type="file" id="fileInput" accept="image/*">
-    <label>Contraste de línea: <span id="threshVal">150</span>
-      <input type="range" id="threshold" min="50" max="230" value="150" style="width:100%">
+
+    <label>Energía térmica (oscuridad): <span id="energyVal">88%</span>
+      <input type="range" id="energy" min="64" max="255" value="224">
     </label>
-    <canvas id="canvas" width="384" height="220"></canvas>
+
+    <label>Modo de impresión:
+      <select id="mode">
+        <option value="1" selected>Líneas / texto (más oscuro)</option>
+        <option value="0">Imagen / foto</option>
+      </select>
+    </label>
+
+    <label>Contraste de línea: <span id="threshVal">150</span>
+      <input type="range" id="threshold" min="50" max="230" value="150">
+    </label>
+
+    <canvas id="canvas" width="384" height="200"></canvas>
     <button id="btnPrint" disabled>2. Imprimir Sticker</button>
   </div>
 
@@ -34,34 +48,37 @@
   const CHAR_UUID    = '0000ae01-0000-1000-8000-00805f9b34fb';
   const WIDTH = 384;
 
+  const START_LATTICE  = new Uint8Array([0xaa, 0x55, 0x17, 0x38, 0x44, 0x5f, 0x5f, 0x5f, 0x44, 0x38, 0x2c]);
+  const FINISH_LATTICE = new Uint8Array([0xaa, 0x55, 0x17, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x17]);
+
   let writeChar = null;
   let sourceImage = null;
 
   const canvas = document.getElementById('canvas');
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   const logEl = document.getElementById('log');
   const threshInput = document.getElementById('threshold');
+  const energyInput = document.getElementById('energy');
+  const modeSelect = document.getElementById('mode');
 
   function log(msg) {
     logEl.textContent = msg;
   }
 
-  // Dibujo inicial de prueba
   function drawSample() {
     canvas.height = 200;
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, WIDTH, 200);
     ctx.strokeStyle = '#000';
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 8;
     ctx.strokeRect(16, 16, WIDTH - 32, 168);
     ctx.fillStyle = '#000';
-    ctx.font = 'bold 34px sans-serif';
+    ctx.font = 'bold 38px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('PRUEBA OK ★', WIDTH / 2, 112);
+    ctx.fillText('PRUEBA OK ★', WIDTH / 2, 113);
   }
   drawSample();
 
-  // Procesar imagen seleccionada a blanco y negro puro
   function renderImage() {
     if (!sourceImage) return;
     const scale = WIDTH / sourceImage.width;
@@ -99,7 +116,11 @@
     renderImage();
   });
 
-  // CRC-8 (polinomio 0x07) requerido por el protocolo 51 78
+  energyInput.addEventListener('input', () => {
+    const pct = Math.round((parseInt(energyInput.value, 10) / 255) * 100);
+    document.getElementById('energyVal').textContent = pct + '%';
+  });
+
   function crc8(bytes) {
     let crc = 0;
     for (const b of bytes) {
@@ -128,22 +149,24 @@
 
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-  async function sendData(bytes) {
-    const CHUNK = 168; // 3 líneas por envío BLE
-    for (let i = 0; i < bytes.length; i += CHUNK) {
-      const slice = bytes.slice(i, i + CHUNK);
-      if (writeChar.writeValueWithoutResponse) {
-        await writeChar.writeValueWithoutResponse(slice);
-      } else {
-        await writeChar.writeValue(slice);
+  async function writeChunk(bytes) {
+    const send = (slice) => writeChar.writeValueWithoutResponse
+      ? writeChar.writeValueWithoutResponse(slice)
+      : writeChar.writeValue(slice);
+
+    try {
+      await send(bytes);
+    } catch (e) {
+      for (let i = 0; i < bytes.length; i += 20) {
+        await send(bytes.slice(i, i + 20));
+        await sleep(10);
       }
-      await sleep(25);
     }
   }
 
   document.getElementById('btnConnect').addEventListener('click', async () => {
     if (!navigator.bluetooth) {
-      log('Error: Chrome bloqueó el Bluetooth.\nDebes abrir esta página por HTTPS o localhost (no como archivo local).');
+      log('Error: Chrome bloqueó el Bluetooth. Abre la página por HTTPS.');
       return;
     }
     try {
@@ -172,15 +195,16 @@
       log('Preparando impresión...');
       const h = canvas.height;
       const imgData = ctx.getImageData(0, 0, WIDTH, h).data;
+      const energyByte = parseInt(energyInput.value, 10);
+      const modeByte = parseInt(modeSelect.value, 10);
 
-      // Comandos iniciales: calidad (0xA4), intensidad térmica (0xAF), modo imagen (0xBE)
       const packets = [
-        buildPacket(0xa4, new Uint8Array([0x03])),
-        buildPacket(0xaf, new Uint8Array([0x25, 0x00])),
-        buildPacket(0xbe, new Uint8Array([0x00]))
+        buildPacket(0xa4, new Uint8Array([0x33])),
+        buildPacket(0xaf, new Uint8Array([energyByte, energyByte])),
+        buildPacket(0xbe, new Uint8Array([modeByte])),
+        buildPacket(0xa6, START_LATTICE)
       ];
 
-      // Empaquetar cada fila de 384 px en 48 bytes (LSB-first)
       for (let y = 0; y < h; y++) {
         const row = new Uint8Array(48);
         for (let x = 0; x < WIDTH; x++) {
@@ -192,20 +216,17 @@
         packets.push(buildPacket(0xa2, row));
       }
 
-      // Avanzar papel al final (0xA1)
-      packets.push(buildPacket(0xa1, new Uint8Array([0x30, 0x00])));
-      packets.push(buildPacket(0xa1, new Uint8Array([0x30, 0x00])));
+      packets.push(buildPacket(0xa1, new Uint8Array([0x50, 0x00])));
+      packets.push(buildPacket(0xa6, FINISH_LATTICE));
 
-      const totalLen = packets.reduce((acc, p) => acc + p.length, 0);
-      const fullBuffer = new Uint8Array(totalLen);
-      let offset = 0;
-      for (const p of packets) {
-        fullBuffer.set(p, offset);
-        offset += p.length;
+      for (let i = 0; i < packets.length; i++) {
+        await writeChunk(packets[i]);
+        await sleep(20);
+        if (i % 20 === 0) {
+          log('Imprimiendo ' + Math.round((i / packets.length) * 100) + '%...');
+        }
       }
 
-      log('Imprimiendo...');
-      await sendData(fullBuffer);
       log('¡Listo! Impresión enviada.');
     } catch (err) {
       log('Error al imprimir: ' + err.message);
