@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prueba Sticker Bluetooth</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 420px; margin: 20px auto; padding: 0 16px; background: #f5f5f7; color: #111; }
+    button, input[type="file"] { width: 100%; padding: 14px; margin: 8px 0; font-size: 16px; border-radius: 10px; border: none; cursor: pointer; }
+    button { background: #111; color: #fff; font-weight: 600; }
+    button:disabled { background: #999; }
+    .card { background: #fff; padding: 16px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 14px; }
+    canvas { width: 100%; background: #fff; border: 1px dashed #ccc; border-radius: 8px; display: block; margin-top: 10px; }
+    label { font-size: 14px; display: block; margin-top: 10px; }
+    #log { font-family: monospace; font-size: 12px; background: #1e1e1e; color: #a6e22e; padding: 10px; border-radius: 8px; white-space: pre-wrap; min-height: 60px; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <button id="btnConnect">1. Conectar Impresora</button>
+    <input type="file" id="fileInput" accept="image/*">
+    <label>Contraste de línea: <span id="threshVal">150</span>
+      <input type="range" id="threshold" min="50" max="230" value="150" style="width:100%">
+    </label>
+    <canvas id="canvas" width="384" height="220"></canvas>
+    <button id="btnPrint" disabled>2. Imprimir Sticker</button>
+  </div>
+
+  <div id="log">Listo. Asegúrate de tener el Bluetooth encendido.</div>
+
+<script>
+  const SERVICE_UUID = '0000ae30-0000-1000-8000-00805f9b34fb';
+  const CHAR_UUID    = '0000ae01-0000-1000-8000-00805f9b34fb';
+  const WIDTH = 384;
+
+  let writeChar = null;
+  let sourceImage = null;
+
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const logEl = document.getElementById('log');
+  const threshInput = document.getElementById('threshold');
+
+  function log(msg) {
+    logEl.textContent = msg;
+  }
+
+  // Dibujo inicial de prueba
+  function drawSample() {
+    canvas.height = 200;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, WIDTH, 200);
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(16, 16, WIDTH - 32, 168);
+    ctx.fillStyle = '#000';
+    ctx.font = 'bold 34px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('PRUEBA OK ★', WIDTH / 2, 112);
+  }
+  drawSample();
+
+  // Procesar imagen seleccionada a blanco y negro puro
+  function renderImage() {
+    if (!sourceImage) return;
+    const scale = WIDTH / sourceImage.width;
+    const h = Math.round(sourceImage.height * scale);
+    canvas.height = h;
+
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, WIDTH, h);
+    ctx.drawImage(sourceImage, 0, 0, WIDTH, h);
+
+    const imgData = ctx.getImageData(0, 0, WIDTH, h);
+    const data = imgData.data;
+    const thresh = parseInt(threshInput.value, 10);
+
+    for (let i = 0; i < data.length; i += 4) {
+      const alpha = data[i + 3];
+      const gray = alpha < 128 ? 255 : (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+      const bw = gray < thresh ? 0 : 255;
+      data[i] = data[i + 1] = data[i + 2] = bw;
+      data[i + 3] = 255;
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }
+
+  document.getElementById('fileInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const img = new Image();
+    img.onload = () => { sourceImage = img; renderImage(); };
+    img.src = URL.createObjectURL(file);
+  });
+
+  threshInput.addEventListener('input', () => {
+    document.getElementById('threshVal').textContent = threshInput.value;
+    renderImage();
+  });
+
+  // CRC-8 (polinomio 0x07) requerido por el protocolo 51 78
+  function crc8(bytes) {
+    let crc = 0;
+    for (const b of bytes) {
+      crc ^= b;
+      for (let i = 0; i < 8; i++) {
+        crc = (crc & 0x80) ? (((crc << 1) ^ 0x07) & 0xff) : ((crc << 1) & 0xff);
+      }
+    }
+    return crc;
+  }
+
+  function buildPacket(cmd, payload) {
+    const len = payload.length;
+    const pkt = new Uint8Array(8 + len);
+    pkt[0] = 0x51;
+    pkt[1] = 0x78;
+    pkt[2] = cmd;
+    pkt[3] = 0x00;
+    pkt[4] = len & 0xff;
+    pkt[5] = (len >> 8) & 0xff;
+    pkt.set(payload, 6);
+    pkt[6 + len] = crc8(payload);
+    pkt[7 + len] = 0xff;
+    return pkt;
+  }
+
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+  async function sendData(bytes) {
+    const CHUNK = 168; // 3 líneas por envío BLE
+    for (let i = 0; i < bytes.length; i += CHUNK) {
+      const slice = bytes.slice(i, i + CHUNK);
+      if (writeChar.writeValueWithoutResponse) {
+        await writeChar.writeValueWithoutResponse(slice);
+      } else {
+        await writeChar.writeValue(slice);
+      }
+      await sleep(25);
+    }
+  }
+
+  document.getElementById('btnConnect').addEventListener('click', async () => {
+    if (!navigator.bluetooth) {
+      log('Error: Chrome bloqueó el Bluetooth.\nDebes abrir esta página por HTTPS o localhost (no como archivo local).');
+      return;
+    }
+    try {
+      log('Buscando impresora...');
+      const device = await navigator.bluetooth.requestDevice({
+        acceptAllDevices: true,
+        optionalServices: [SERVICE_UUID, '0000af30-0000-1000-8000-00805f9b34fb']
+      });
+      log('Conectando a ' + (device.name || 'Impresora') + '...');
+      const server = await device.gatt.connect();
+      const service = await server.getPrimaryService(SERVICE_UUID);
+      writeChar = await service.getCharacteristic(CHAR_UUID);
+      document.getElementById('btnPrint').disabled = false;
+      log('Conectado a: ' + (device.name || device.id));
+    } catch (err) {
+      log('Error al conectar: ' + err.message);
+    }
+  });
+
+  document.getElementById('btnPrint').addEventListener('click', async () => {
+    if (!writeChar) return;
+    const btn = document.getElementById('btnPrint');
+    btn.disabled = true;
+
+    try {
+      log('Preparando impresión...');
+      const h = canvas.height;
+      const imgData = ctx.getImageData(0, 0, WIDTH, h).data;
+
+      // Comandos iniciales: calidad (0xA4), intensidad térmica (0xAF), modo imagen (0xBE)
+      const packets = [
+        buildPacket(0xa4, new Uint8Array([0x03])),
+        buildPacket(0xaf, new Uint8Array([0x25, 0x00])),
+        buildPacket(0xbe, new Uint8Array([0x00]))
+      ];
+
+      // Empaquetar cada fila de 384 px en 48 bytes (LSB-first)
+      for (let y = 0; y < h; y++) {
+        const row = new Uint8Array(48);
+        for (let x = 0; x < WIDTH; x++) {
+          const idx = (y * WIDTH + x) * 4;
+          if (imgData[idx] < 128) {
+            row[x >> 3] |= (1 << (x & 7));
+          }
+        }
+        packets.push(buildPacket(0xa2, row));
+      }
+
+      // Avanzar papel al final (0xA1)
+      packets.push(buildPacket(0xa1, new Uint8Array([0x30, 0x00])));
+      packets.push(buildPacket(0xa1, new Uint8Array([0x30, 0x00])));
+
+      const totalLen = packets.reduce((acc, p) => acc + p.length, 0);
+      const fullBuffer = new Uint8Array(totalLen);
+      let offset = 0;
+      for (const p of packets) {
+        fullBuffer.set(p, offset);
+        offset += p.length;
+      }
+
+      log('Imprimiendo...');
+      await sendData(fullBuffer);
+      log('¡Listo! Impresión enviada.');
+    } catch (err) {
+      log('Error al imprimir: ' + err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
