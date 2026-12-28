@@ -30,6 +30,9 @@ jobs:
           unzip -q /tmp/gradle.zip -d /opt
           echo "/opt/gradle-8.7/bin" >> $GITHUB_PATH
 
+      - name: Download and filter OpenMoji black SVGs
+        run: python3 scripts/fetch_openmoji.py
+
       - name: Build Debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
 
