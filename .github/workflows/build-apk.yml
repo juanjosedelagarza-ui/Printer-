@@ -30,14 +30,22 @@ jobs:
           unzip -q /tmp/gradle.zip -d /opt
           echo "/opt/gradle-8.7/bin" >> $GITHUB_PATH
 
+      - name: Extract StickersPD01-v2.zip
+        run: |
+          rm -rf build_src
+          mkdir -p build_src
+          unzip -q -o StickersPD01-v2.zip -d build_src -x "*.pyc"
+
       - name: Download and filter OpenMoji black SVGs
+        working-directory: build_src
         run: python3 scripts/fetch_openmoji.py
 
       - name: Build Debug APK
+        working-directory: build_src
         run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
           name: Stickers-PD01-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: build_src/app/build/outputs/apk/debug/app-debug.apk
