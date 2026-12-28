@@ -1,0 +1,76 @@
+{
+  "items": [
+    {
+      "id": "starter:shiba_kawaii",
+      "group": "animals-nature",
+      "title": "Shiba Inu kawaii",
+      "file": "shiba_kawaii.svg",
+      "hex": "SHIBA_KAWAII",
+      "tags": "perro shiba inu mascota kawaii cachorro dog",
+      "starter": true
+    },
+    {
+      "id": "starter:gatito_feliz",
+      "group": "animals-nature",
+      "title": "Gatito feliz",
+      "file": "gatito_feliz.svg",
+      "hex": "GATITO_FELIZ",
+      "tags": "gato gatito mascota cat kawaii",
+      "starter": true
+    },
+    {
+      "id": "starter:estrella_feliz",
+      "group": "symbols",
+      "title": "Estrella feliz",
+      "file": "estrella_feliz.svg",
+      "hex": "ESTRELLA_FELIZ",
+      "tags": "estrella feliz kawaii star premio brillo",
+      "starter": true
+    },
+    {
+      "id": "starter:corazon_kawaii",
+      "group": "symbols",
+      "title": "Corazón kawaii",
+      "file": "corazon_kawaii.svg",
+      "hex": "CORAZON_KAWAII",
+      "tags": "corazon amor kawaii heart feliz",
+      "starter": true
+    },
+    {
+      "id": "starter:cupcake",
+      "group": "food-drink",
+      "title": "Cupcake",
+      "file": "cupcake.svg",
+      "hex": "CUPCAKE",
+      "tags": "cupcake pastel postre dulce comida cake",
+      "starter": true
+    },
+    {
+      "id": "starter:nube_feliz",
+      "group": "animals-nature",
+      "title": "Nube feliz",
+      "file": "nube_feliz.svg",
+      "hex": "NUBE_FELIZ",
+      "tags": "nube cielo kawaii clima cloud",
+      "starter": true
+    },
+    {
+      "id": "starter:flor_kawaii",
+      "group": "animals-nature",
+      "title": "Flor feliz",
+      "file": "flor_kawaii.svg",
+      "hex": "FLOR_KAWAII",
+      "tags": "flor margarita jardin kawaii flower",
+      "starter": true
+    },
+    {
+      "id": "starter:balon_futbol",
+      "group": "activities",
+      "title": "Balón de fútbol",
+      "file": "balon_futbol.svg",
+      "hex": "BALON_FUTBOL",
+      "tags": "futbol balon pelota deporte soccer ball",
+      "starter": true
+    }
+  ]
+}

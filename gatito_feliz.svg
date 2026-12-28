@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <g stroke="#000000" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="#FFFFFF">
+    <!-- Cola -->
+    <path d="M 258 314 C 318 316, 338 258, 306 232 C 288 218, 272 238, 286 250"/>
+    <!-- Cuerpo -->
+    <ellipse cx="200" cy="288" rx="68" ry="62"/>
+    <!-- Patitas -->
+    <ellipse cx="168" cy="340" rx="22" ry="15"/>
+    <ellipse cx="232" cy="340" rx="22" ry="15"/>
+    <!-- Orejas -->
+    <path d="M 118 164 L 114 76 L 176 118 Z"/>
+    <path d="M 282 164 L 286 76 L 224 118 Z"/>
+    <path d="M 128 144 L 126 96 L 160 120" fill="none" stroke-width="6"/>
+    <path d="M 272 144 L 274 96 L 240 120" fill="none" stroke-width="6"/>
+    <!-- Cabeza -->
+    <ellipse cx="200" cy="182" rx="98" ry="76"/>
+    <!-- Ojos cerrados felices -->
+    <path d="M 142 178 Q 158 160 174 178" fill="none"/>
+    <path d="M 226 178 Q 242 160 258 178" fill="none"/>
+    <!-- Mejillas -->
+    <ellipse cx="136" cy="200" rx="14" ry="8" fill="#FFFFFF" stroke-width="5"/>
+    <ellipse cx="264" cy="200" rx="14" ry="8" fill="#FFFFFF" stroke-width="5"/>
+    <!-- Nariz y boca -->
+    <path d="M 192 192 L 208 192 L 200 202 Z" fill="#000000" stroke="none"/>
+    <path d="M 200 202 L 200 210 M 182 210 Q 191 224 200 210 Q 209 224 218 210" fill="none" stroke-width="6"/>
+    <!-- Bigotes -->
+    <path d="M 88 186 L 120 190 M 86 206 L 118 202 M 280 190 L 312 186 M 282 202 L 314 206" fill="none" stroke-width="6"/>
+    <!-- Collar y cascabel -->
+    <path d="M 152 246 Q 200 266 248 246" fill="none" stroke-width="9"/>
+    <circle cx="200" cy="264" r="14"/>
+    <circle cx="200" cy="264" r="4" fill="#000000" stroke="none"/>
+  </g>
+</svg>
